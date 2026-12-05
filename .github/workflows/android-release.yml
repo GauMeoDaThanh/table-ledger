@@ -74,6 +74,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: TableLedger-apk
@@ -87,10 +91,22 @@ jobs:
             echo "The release for this commit already exists."
             exit 0
           fi
-          notes="Android APK built from commit $GITHUB_SHA."
-          if [[ "$APK_SIGNING" == development ]]; then
-            notes+=$'\n\nThis APK uses a temporary development key. It requires a fresh installation if a differently signed build is already installed.'
+          range="$GITHUB_SHA"
+          if previous_tag=$(git describe --tags --abbrev=0 --match 'apk-*' --exclude "$tag" "$GITHUB_SHA" 2>/dev/null); then
+            range="$previous_tag..$GITHUB_SHA"
           fi
+          notes="$RUNNER_TEMP/table-ledger-release-notes.md"
+          {
+            printf '## What changed\n\n'
+            git log --format='- %s' "$range"
+            if [[ -n "$previous_tag" ]]; then
+              printf '\n[Compare changes](%s/%s/compare/%s...%s)\n' \
+                "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$previous_tag" "$GITHUB_SHA"
+            fi
+            if [[ "$APK_SIGNING" == development ]]; then
+              printf '\nThis APK uses a temporary development key. It requires a fresh installation if a differently signed build is already installed.\n'
+            fi
+          } > "$notes"
           gh release create "$tag" TableLedger.apk \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Table Ledger APK · ${GITHUB_SHA:0:7}" --notes "$notes"
+            --title "Table Ledger APK · ${GITHUB_SHA:0:7}" --notes-file "$notes"
