@@ -44,4 +44,4 @@ fi
 "$APK_BUILD_TOOLS/apksigner" sign --ks "$keystore" \
   --ks-key-alias "${APK_KEY_ALIAS:-tableledger}" --ks-pass "${APK_KEY_PASSWORD:-pass:android}" \
   --out dist/TableLedger.apk "$build/aligned.apk"
-"$APK_BUILD_TOOLS/apksigner" verify --verbose dist/TableLedger.apk
+"$APK_BUILD_TOOLS/apksigner" verify --verbose --print-certs dist/TableLedger.apk
