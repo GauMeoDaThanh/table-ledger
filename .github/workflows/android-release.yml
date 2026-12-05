@@ -57,7 +57,7 @@ jobs:
             ./build-apk.sh
             printf 'APK_SIGNING=development\n' >> "$GITHUB_ENV"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: TableLedger-apk
           path: dist/TableLedger.apk
@@ -78,7 +78,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: TableLedger-apk
       - name: Publish GitHub Release
