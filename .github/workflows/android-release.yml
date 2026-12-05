@@ -31,7 +31,9 @@ jobs:
           npm ci
           npm test
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.1"
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platforms;android-35 build-tools;35.0.1
       - name: Build and verify APK
         env:
           APK_KEYSTORE_BASE64: ${{ secrets.APK_KEYSTORE_BASE64 }}
