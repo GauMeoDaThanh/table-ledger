@@ -1,0 +1,94 @@
+name: Build and release APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      signing: ${{ steps.signing.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Run workflow tests
+        run: |
+          npm ci
+          npm test
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.1"
+      - name: Build and verify APK
+        env:
+          APK_KEYSTORE_BASE64: ${{ secrets.APK_KEYSTORE_BASE64 }}
+          TABLE_LEDGER_KEY_PASSWORD: ${{ secrets.APK_KEY_PASSWORD }}
+          APK_KEY_ALIAS: ${{ vars.APK_KEY_ALIAS || 'tableledger' }}
+        run: |
+          export ANDROID_PLATFORM="$ANDROID_HOME/platforms/android-35"
+          export APK_BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.1"
+          if [[ -n "$APK_KEYSTORE_BASE64" || -n "$TABLE_LEDGER_KEY_PASSWORD" ]]; then
+            : "${APK_KEYSTORE_BASE64:?Missing APK_KEYSTORE_BASE64 secret}"
+            : "${TABLE_LEDGER_KEY_PASSWORD:?Missing APK_KEY_PASSWORD secret}"
+            umask 077
+            export APK_KEYSTORE="$RUNNER_TEMP/table-ledger.jks"
+            trap 'rm -f "$APK_KEYSTORE"' EXIT
+            printf '%s' "$APK_KEYSTORE_BASE64" | base64 --decode > "$APK_KEYSTORE"
+            unset APK_KEYSTORE_BASE64
+            export APK_KEY_PASSWORD=env:TABLE_LEDGER_KEY_PASSWORD
+            ./build-apk.sh
+            printf 'APK_SIGNING=persistent\n' >> "$GITHUB_ENV"
+          else
+            ./build-apk.sh
+            printf 'APK_SIGNING=development\n' >> "$GITHUB_ENV"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TableLedger-apk
+          path: dist/TableLedger.apk
+          if-no-files-found: error
+      - name: Record signing mode
+        id: signing
+        run: printf 'mode=%s\n' "$APK_SIGNING" >> "$GITHUB_OUTPUT"
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TableLedger-apk
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_SIGNING: ${{ needs.build.outputs.signing }}
+        run: |
+          tag="apk-$GITHUB_SHA"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "The release for this commit already exists."
+            exit 0
+          fi
+          notes="Android APK built from commit $GITHUB_SHA."
+          if [[ "$APK_SIGNING" == development ]]; then
+            notes+=$'\n\nThis APK uses a temporary development key. It requires a fresh installation if a differently signed build is already installed.'
+          fi
+          gh release create "$tag" TableLedger.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Table Ledger APK · ${GITHUB_SHA:0:7}" --notes "$notes"

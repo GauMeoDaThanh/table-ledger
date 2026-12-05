@@ -61,3 +61,16 @@ To use an existing signing key, set `APK_KEYSTORE` to its absolute path, `APK_KE
 | `app/res/` and `app/AndroidManifest.xml` | App icon, package metadata, and Android compatibility |
 | `build-apk.sh` | Compile, package, sign, and verify the APK |
 | `test-workflow.cjs` | Workflow tests for game entry, chip counts, settlement, and history |
+
+## Automated APK releases
+
+Every push to `main` runs the workflow tests, builds and verifies the APK, then attaches `TableLedger.apk` to a [GitHub Release](../../releases) tagged with the commit SHA. You can also run **Build and release APK** manually from the **Actions** tab on `main`. A successful release is kept when the workflow is rerun for the same commit.
+
+For APKs that can update one another in place, add both repository secrets under **Settings → Secrets and variables → Actions**.
+
+| Secret | Value |
+| --- | --- |
+| `APK_KEYSTORE_BASE64` | A single-line base64 encoding of the signing keystore |
+| `APK_KEY_PASSWORD` | The keystore password, also used for the signing key if needed |
+
+Set the optional repository variable `APK_KEY_ALIAS` if your signing alias differs from `tableledger`. Without signing secrets, the workflow still publishes a development APK, but each runner generates its own key. Android requires a matching key to install an APK over an existing copy.
