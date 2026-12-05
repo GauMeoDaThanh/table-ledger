@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'">
+  <title>Table Ledger</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="ledger.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <span class="brand-mark" aria-hidden="true">♠</span>
+      <div class="brand">Table Ledger</div>
+      <button type="button" class="primary new-game" data-action="new">+ New game</button>
+      <label class="session-control"><span>Session</span><select id="session-picker"></select></label>
+    </div>
+  </header>
+  <main id="screen"></main>
+  <nav class="tabs" aria-label="Table Ledger">
+    <button data-tab="play"><span aria-hidden="true">▤</span>Buy-ins</button>
+    <button data-tab="count"><span aria-hidden="true">▦</span>Count</button>
+    <button data-tab="settle"><span aria-hidden="true">⇄</span>Settle</button>
+    <button data-tab="history"><span aria-hidden="true">◷</span>History</button>
+  </nav>
+  <dialog id="dialog"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
