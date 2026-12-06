@@ -4,7 +4,8 @@ const vm = require("node:vm");
 const { JSDOM } = require("jsdom");
 
 const html = fs.readFileSync("app/assets/index.html", "utf8");
-const scripts = ["app/assets/ledger.js", "app/assets/app.js"].map(path => fs.readFileSync(path, "utf8"));
+const scripts = ["ledger.js", "chip-scan.js", "app.js", "scan-screen.js"]
+  .map(path => fs.readFileSync("app/assets/" + path, "utf8"));
 let storage = "";
 let clipboard = "";
 
@@ -332,3 +333,69 @@ assert.equal(JSON.parse(storage).active, 1);
 assert.match(activeSession(), /Night 4/);
 window.close();
 console.log("Passed: Enter navigation and selection, chip resets and cancel, chip reconciliation, host performance, session switching, and five-game retention.");
+
+storage = "";
+window = launch();
+action("add");
+field("player", "Scanner");
+submit();
+tab("count");
+action("count-0");
+action("scan");
+const values = (color, amount) => {
+  find('[data-color="' + color + '"]').value = amount;
+};
+values("green", "2");
+values("red", "5");
+submit();
+assert.match(find("#dialog-title").textContent, /Scan Scanner/);
+values("green", "2");
+values("red", "4");
+values("blue", "2");
+submit();
+assert.match(find("dialog .error").textContent, /Set a value/);
+action("scan-settings");
+values("blue", "1");
+submit();
+assert.equal(find('[data-color="red"]').value, "4");
+submit();
+let savedScan = JSON.parse(storage).games[0].players[0];
+assert.equal(savedScan.final, 26000);
+assert.equal(savedScan.scanCount.counts.blue, 2);
+action("count-0");
+action("scan-settings");
+values("red", "7");
+submit();
+action("close");
+assert.equal(JSON.parse(storage).games[0].players[0].final, 34000);
+action("count-0");
+action("manual");
+action("direct");
+field("amount", "20");
+submit();
+savedScan = JSON.parse(storage).games[0].players[0];
+assert.equal(savedScan.final, 20000);
+assert.equal(savedScan.scanCount, undefined);
+window.close();
+
+const detector = vm.runInNewContext(scripts[1] + "\nChipScan");
+function testLayers(type, thickness, layers) {
+  const colors = {
+    green: [48, 170, 114], red: [228, 64, 32], blue: [14, 87, 209],
+    yellow: [235, 213, 30], purple: [128, 51, 168], white: [234, 231, 224]
+  };
+  const width = 100;
+  const height = layers.length * thickness;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const [r, g, b] = colors[layers[Math.floor(y / thickness)]];
+    for (let x = 0; x < width; x++) {
+      if (type === "B" && x % 51 > 34) continue;
+      data.set([r, g, b, 255], (y * width + x) * 4);
+    }
+  }
+  assert.deepEqual(Array.from(detector.estimate({ width, height, data }, type)), layers);
+}
+testLayers("A", 6, ["yellow", "yellow", "blue", "red", "green"]);
+testLayers("B", 8, ["yellow", "white", "green", "purple", "blue"]);
+console.log("Passed: session chip mapping, scan review and corrections, recalculation, and synthetic stack color detection.");

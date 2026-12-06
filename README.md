@@ -10,6 +10,15 @@ Table Ledger is an offline Android ledger for home cash-poker sessions in Vietna
 - Settle through the host by default. Prepaid buy-ins and direct player-to-player settlement are also available. Select the host's player entry to exclude payments to themselves.
 - Switch sessions from the header. History keeps the five most recent games and shows buy-in totals, rebuy counts, and the host player's profit or loss across balanced games.
 
+## Scan chip stacks (beta)
+
+1. Take a straight-on side photo of one or more stacks, with the sides and bases visible. Leave a little space between stacks and avoid strong reflections.
+2. In **Count → Count chips → Scan photo (beta)**, choose the session's chip set and enter the value in k₫ for each chip color you use.
+3. Choose your saved photo. For each stack, tap the upper-left and lower-right corners of its visible side. Exclude the top face and the reflection below the stack.
+4. Review the colored layer markers and edit the proposed quantities before selecting **Save count**. Gray markers indicate a color the scanner could not classify.
+
+The scanner estimates layer count from the shape of the selected stack and samples color in each layer. It runs offline and does not store the photo with the game. Color values are per session and can be edited separately from the counts.
+
 ## Develop in a browser
 
 The Android UI is plain HTML, CSS, and JavaScript. Serve the assets locally and open http://127.0.0.1:8000 in a browser. The browser preview stores its own games in local storage.

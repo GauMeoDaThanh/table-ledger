@@ -87,6 +87,13 @@ label { display:grid; gap:5px; color:var(--muted); font-size:14px; }
 .chip-line label { color:var(--text); }
 .chip-line input { padding-inline:7px; text-align:center; font-variant-numeric:tabular-nums; }
 .chip-line button { min-width:44px; padding-inline:7px; font-size:14px; }
+.scan-values { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.scan-color-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(55px,0.8fr); align-items:center; gap:5px; }
+.scan-color-row span { text-transform:capitalize; }
+.scan-color-row small { display:block; text-transform:none; font-size:11px; }
+.scan-color-row input { padding-inline:5px; text-align:center; }
+.scan-photo { width:100%; border-radius:9px; background:var(--bg); cursor:crosshair; }
+.actions[data-edit-photo][hidden] { display:none; }
 .error, .warning { color:var(--amber); }
 .good { color:var(--mint); }
 .danger { color:var(--amber); }

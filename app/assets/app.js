@@ -296,12 +296,16 @@ function countChips(index, mode) {
   if (mode === "total") {
     openDialog(title,
       `<label>Final chip value (k₫)<input name="amount" inputmode="decimal" value="${player.final === null ? "" : thousands(player.final)}" placeholder="0"></label>
-        ${button("pieces", "Count by denomination")}`,
+        ${button("pieces", "Count by denomination")}
+        ${button("scan", "Scan photo (beta)")}`,
       "Save count", form => {
         const amount = Ledger.fromThousands(form.elements.amount.value);
         if (amount === null) return "Enter the value in thousands, or 0 if they busted.";
-        saved(() => { player.final = amount; player.pieces = null; });
-      }, action => { if (action === "pieces") countChips(index, "pieces"); });
+        saved(() => { player.final = amount; player.pieces = null; delete player.scanCount; });
+      }, action => {
+        if (action === "pieces") countChips(index, "pieces");
+        if (action === "scan") openChipScan(index);
+      });
     return;
   }
 
@@ -333,14 +337,23 @@ function countChips(index, mode) {
   const form = openDialog(title, `<div class="chip-tools">
       <p>Total <output class="good">0 ₫</output></p>${button("clear-count", "Reset all")}
       </div><p class="muted">Enter each quantity or tap +10 for a stack of ten. Enter moves to the next amount.</p>
-      <div class="fields chip-fields">${fields}</div>${button("direct", "Enter total value instead")}`,
+      <div class="fields chip-fields">${fields}</div>
+      ${button("scan", "Scan photo (beta)")}${button("direct", "Enter total value instead")}`,
     "Save count", form => {
       const { counts, total, valid } = calculate(form);
       if (!valid) return "Check the chip quantities.";
-      saved(() => { player.final = total; player.pieces = { values: denominations, counts }; });
+      saved(() => {
+        player.final = total;
+        player.pieces = { values: denominations, counts };
+        delete player.scanCount;
+      });
     }, (action, form) => {
       if (action === "direct") {
         countChips(index, "total");
+        return;
+      }
+      if (action === "scan") {
+        openChipScan(index);
         return;
       }
       if (action === "clear-count") {
@@ -563,6 +576,10 @@ document.body.addEventListener("click", event => {
     case "edit": editPlayer(index); break;
     case "count": {
       const player = game().players[index];
+      if (player.scanCount && player.scanCount.type === game().scanProfile?.type) {
+        openChipScan(index);
+        break;
+      }
       countChips(index, player.final !== null && !player.pieces ? "total" : "pieces");
       break;
     }
